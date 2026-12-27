@@ -1,0 +1,35 @@
+# --- Godot editor state (machine-local) ---
+.godot/
+/android/
+
+# --- Ziva assistant machinery (not part of the game) ---
+.ziva/
+addons/ziva_agent/
+tools/piper/
+
+# --- Build output (the shipped web build lives in docs/ on purpose) ---
+build/
+*.exe
+*.zip
+*.pck
+!docs/*.pck
+
+# --- Gift-card artwork: local only, not part of the game ---
+gift_cards/
+gift_cards_detailed/
+gift_cards_final/
+
+# --- Obsolete working files of the translation pass ---
+locale/en_lines_*.txt
+
+# --- Local junk ---
+*.log
+*.tmp
+*.bak
+*~
+Thumbs.db
+desktop.ini
+.DS_Store
+__pycache__/
+*.pyc
+node_modules/

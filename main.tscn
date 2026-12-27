@@ -1,0 +1,977 @@
+[gd_scene load_steps=32 format=3]
+
+[ext_resource type="Script" path="res://main.gd" id="1_main"]
+[ext_resource type="Texture2D" path="res://assets/generated/archive_cabinet_week_1.png" id="2_backdrop"]
+[ext_resource type="Shader" path="res://vignette.gdshader" id="3_vignette"]
+[ext_resource type="Texture2D" path="res://assets/generated/arch_zone_save_quill.png" id="4_icon_save"]
+[ext_resource type="Texture2D" path="res://assets/generated/arch_zone_fake_scrape.png" id="5_icon_fake"]
+[ext_resource type="Texture2D" path="res://assets/generated/arch_zone_burn_ember.png" id="6_icon_burn"]
+[ext_resource type="Texture2D" path="res://assets/generated/arch_mark_flourish.png" id="7_mark_save"]
+[ext_resource type="Texture2D" path="res://assets/generated/arch_mark_wax_seal.png" id="8_mark_fake"]
+[ext_resource type="Texture2D" path="res://assets/generated/arch_mark_corner_burn.png" id="9_mark_burn"]
+[ext_resource type="Texture2D" path="res://assets/generated/arch_paper_v5.png" id="10_sheet_paper"]
+[ext_resource type="Texture2D" path="res://assets/generated/arch_burnt_v6.png" id="11_sheet_burnt"]
+[ext_resource type="Texture2D" path="res://assets/generated/arch_button_paper.png" id="12_button_paper"]
+
+[sub_resource type="ShaderMaterial" id="vignette_mat"]
+shader = ExtResource("3_vignette")
+shader_parameter/edge_strength = 0.45
+shader_parameter/inner = 0.72
+
+[sub_resource type="StyleBoxFlat" id="tag_panel"]
+bg_color = Color(0.07, 0.06, 0.05, 0.55)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.8, 0.65, 0.4, 0.25)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 8
+shadow_offset = Vector2(3, 5)
+
+[sub_resource type="StyleBoxFlat" id="flavor_panel"]
+bg_color = Color(0.07, 0.06, 0.05, 0.42)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.8, 0.65, 0.4, 0.18)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+shadow_color = Color(0, 0, 0, 0.25)
+shadow_size = 6
+shadow_offset = Vector2(2, 4)
+
+[sub_resource type="StyleBoxFlat" id="bar_bg"]
+bg_color = Color(1, 1, 1, 0.14)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="bar_crown"]
+bg_color = Color(0.8, 0.63, 0.22, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="bar_church"]
+bg_color = Color(0.62, 0.26, 0.28, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxFlat" id="bar_archive"]
+bg_color = Color(0.45, 0.57, 0.68, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_right = 3
+corner_radius_bottom_left = 3
+
+[sub_resource type="StyleBoxLine" id="title_line"]
+color = Color(0.32, 0.24, 0.13, 0.4)
+thickness = 1
+
+[sub_resource type="StyleBoxFlat" id="zone_normal"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.36, 0.27, 0.15, 0.35)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="zone_hover"]
+bg_color = Color(0.55, 0.42, 0.2, 0.13)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.36, 0.27, 0.15, 0.5)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxFlat" id="zone_pressed"]
+bg_color = Color(0.4, 0.3, 0.15, 0.22)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.36, 0.27, 0.15, 0.5)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+
+[sub_resource type="StyleBoxTexture" id="chip_normal"]
+content_margin_left = 48.0
+content_margin_top = 11.0
+content_margin_right = 48.0
+content_margin_bottom = 11.0
+texture = ExtResource("12_button_paper")
+region_rect = Rect2(94, 0, 323, 128)
+texture_margin_left = 25.0
+texture_margin_top = 14.0
+texture_margin_right = 25.0
+texture_margin_bottom = 14.0
+modulate_color = Color(1.06, 1.04, 0.99, 1)
+
+[sub_resource type="StyleBoxTexture" id="chip_hover"]
+content_margin_left = 48.0
+content_margin_top = 11.0
+content_margin_right = 48.0
+content_margin_bottom = 11.0
+texture = ExtResource("12_button_paper")
+region_rect = Rect2(94, 0, 323, 128)
+texture_margin_left = 25.0
+texture_margin_top = 14.0
+texture_margin_right = 25.0
+texture_margin_bottom = 14.0
+modulate_color = Color(1.14, 1.12, 1.07, 1)
+
+[sub_resource type="StyleBoxTexture" id="chip_pressed"]
+content_margin_left = 48.0
+content_margin_top = 11.0
+content_margin_right = 48.0
+content_margin_bottom = 11.0
+texture = ExtResource("12_button_paper")
+region_rect = Rect2(94, 0, 323, 128)
+texture_margin_left = 25.0
+texture_margin_top = 14.0
+texture_margin_right = 25.0
+texture_margin_bottom = 14.0
+modulate_color = Color(0.85, 0.82, 0.77, 1)
+
+[sub_resource type="StyleBoxEmpty" id="empty_style"]
+
+[sub_resource type="StyleBoxEmpty" id="note_indent"]
+content_margin_right = 140.0
+
+[sub_resource type="StyleBoxFlat" id="lang_normal"]
+bg_color = Color(0.07, 0.06, 0.05, 0.55)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.8, 0.65, 0.4, 0.35)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 8
+shadow_offset = Vector2(3, 5)
+
+[sub_resource type="StyleBoxFlat" id="lang_hover"]
+bg_color = Color(0.16, 0.13, 0.09, 0.75)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.8, 0.65, 0.4, 0.6)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+shadow_color = Color(0, 0, 0, 0.35)
+shadow_size = 8
+shadow_offset = Vector2(3, 5)
+
+[sub_resource type="StyleBoxFlat" id="inv_cell"]
+bg_color = Color(0.87, 0.81, 0.66, 0.22)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.44, 0.35, 0.21, 0.5)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 6.0
+content_margin_top = 4.0
+content_margin_right = 6.0
+content_margin_bottom = 4.0
+
+[node name="Main" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_main")
+
+[node name="Backdrop" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_backdrop")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="Vignette" type="ColorRect" parent="."]
+material = SubResource("vignette_mat")
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 1)
+
+[node name="TopLeft" type="VBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 24.0
+offset_right = 448.0
+offset_bottom = 324.0
+mouse_filter = 2
+theme_override_constants/separation = 10
+
+[node name="ServiceTag" type="PanelContainer" parent="TopLeft"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("tag_panel")
+
+[node name="TagMargin" type="MarginContainer" parent="TopLeft/ServiceTag"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 11
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 11
+
+[node name="TagVBox" type="VBoxContainer" parent="TopLeft/ServiceTag/TagMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="AppName" type="Label" parent="TopLeft/ServiceTag/TagMargin/TagVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.87, 0.77, 0.55, 0.95)
+theme_override_font_sizes/font_size = 12
+text = "Смотритель архива"
+
+[node name="CrownRow" type="HBoxContainer" parent="TopLeft/ServiceTag/TagMargin/TagVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="CrownName" type="Label" parent="TopLeft/ServiceTag/TagMargin/TagVBox/CrownRow"]
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.85, 0.75, 1)
+theme_override_font_sizes/font_size = 13
+text = "Корона"
+
+[node name="CrownBar" type="ProgressBar" parent="TopLeft/ServiceTag/TagMargin/TagVBox/CrownRow"]
+custom_minimum_size = Vector2(180, 7)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("bar_bg")
+theme_override_styles/fill = SubResource("bar_crown")
+value = 50.0
+show_percentage = false
+
+[node name="CrownValue" type="Label" parent="TopLeft/ServiceTag/TagMargin/TagVBox/CrownRow"]
+custom_minimum_size = Vector2(34, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.9, 0.8, 1)
+theme_override_font_sizes/font_size = 13
+text = "50"
+horizontal_alignment = 2
+
+[node name="ChurchRow" type="HBoxContainer" parent="TopLeft/ServiceTag/TagMargin/TagVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ChurchName" type="Label" parent="TopLeft/ServiceTag/TagMargin/TagVBox/ChurchRow"]
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.85, 0.75, 1)
+theme_override_font_sizes/font_size = 13
+text = "Церковь"
+
+[node name="ChurchBar" type="ProgressBar" parent="TopLeft/ServiceTag/TagMargin/TagVBox/ChurchRow"]
+custom_minimum_size = Vector2(180, 7)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("bar_bg")
+theme_override_styles/fill = SubResource("bar_church")
+value = 50.0
+show_percentage = false
+
+[node name="ChurchValue" type="Label" parent="TopLeft/ServiceTag/TagMargin/TagVBox/ChurchRow"]
+custom_minimum_size = Vector2(34, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.9, 0.8, 1)
+theme_override_font_sizes/font_size = 13
+text = "50"
+horizontal_alignment = 2
+
+[node name="ArchiveRow" type="HBoxContainer" parent="TopLeft/ServiceTag/TagMargin/TagVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
+
+[node name="ArchiveName" type="Label" parent="TopLeft/ServiceTag/TagMargin/TagVBox/ArchiveRow"]
+custom_minimum_size = Vector2(78, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.9, 0.85, 0.75, 1)
+theme_override_font_sizes/font_size = 13
+text = "Архив"
+
+[node name="ArchiveBar" type="ProgressBar" parent="TopLeft/ServiceTag/TagMargin/TagVBox/ArchiveRow"]
+custom_minimum_size = Vector2(180, 7)
+layout_mode = 2
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("bar_bg")
+theme_override_styles/fill = SubResource("bar_archive")
+value = 50.0
+show_percentage = false
+
+[node name="ArchiveValue" type="Label" parent="TopLeft/ServiceTag/TagMargin/TagVBox/ArchiveRow"]
+custom_minimum_size = Vector2(34, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.9, 0.8, 1)
+theme_override_font_sizes/font_size = 13
+text = "50"
+horizontal_alignment = 2
+
+[node name="WeekRow" type="HBoxContainer" parent="TopLeft/ServiceTag/TagMargin/TagVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 6
+
+[node name="WeekLine" type="Label" parent="TopLeft/ServiceTag/TagMargin/TagVBox/WeekRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.83, 0.72, 1)
+theme_override_font_sizes/font_size = 13
+text = "Неделя 1 из 4"
+
+[node name="WeekSep" type="Label" parent="TopLeft/ServiceTag/TagMargin/TagVBox/WeekRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.64, 0.52, 1)
+theme_override_font_sizes/font_size = 13
+text = "·"
+
+[node name="WeekTitle" type="Label" parent="TopLeft/ServiceTag/TagMargin/TagVBox/WeekRow"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.85, 0.72, 0.5, 1)
+theme_override_font_sizes/font_size = 13
+text = "Мирный год"
+
+[node name="DocIndex" type="Label" parent="TopLeft/ServiceTag/TagMargin/TagVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.78, 0.74, 0.66, 1)
+theme_override_font_sizes/font_size = 12
+text = "Документ 1 из 7"
+
+[node name="FlavorTag" type="PanelContainer" parent="TopLeft"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("flavor_panel")
+
+[node name="FlavorMargin" type="MarginContainer" parent="TopLeft/FlavorTag"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 14
+theme_override_constants/margin_top = 10
+theme_override_constants/margin_right = 14
+theme_override_constants/margin_bottom = 10
+
+[node name="FlavorLabel" type="Label" parent="TopLeft/FlavorTag/FlavorMargin"]
+custom_minimum_size = Vector2(440, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.82, 0.7, 1)
+theme_override_font_sizes/font_size = 13
+text = "Над Кальдравеном стоит мир — тонкий, как первый лёд. Бумаги идут ровно, и каждая из них когда-нибудь всплывёт против кого-нибудь."
+autowrap_mode = 3
+
+[node name="TheoLine" type="Label" parent="."]
+layout_mode = 0
+offset_left = 580.0
+offset_top = 293.0
+offset_right = 1340.0
+offset_bottom = 348.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.93, 0.87, 0.72, 1)
+theme_override_colors/font_shadow_color = Color(0.05, 0.04, 0.03, 0.85)
+theme_override_constants/shadow_offset_x = 1
+theme_override_constants/shadow_offset_y = 2
+theme_override_font_sizes/font_size = 16
+text = "Тео придавил углы обоих завещаний чернильницей. „Чернила на обороте поспели быстрее наследства. Так, к слову.“"
+horizontal_alignment = 1
+autowrap_mode = 3
+vertical_alignment = 2
+
+[node name="Sheet" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 580.0
+offset_top = 388.0
+offset_right = 1340.0
+offset_bottom = 978.0
+rotation = 0.0192
+pivot_offset = Vector2(380, 295)
+theme_override_styles/panel = SubResource("empty_style")
+
+[node name="PaperBase" type="TextureRect" parent="Sheet"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = -75.6
+offset_right = 760.0
+offset_bottom = 667.0
+mouse_filter = 2
+texture = ExtResource("10_sheet_paper")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="PaperBurnt" type="TextureRect" parent="Sheet"]
+visible = false
+layout_mode = 0
+offset_left = -30.0
+offset_top = -118.8
+offset_right = 790.0
+offset_bottom = 674.8
+mouse_filter = 2
+texture = ExtResource("11_sheet_burnt")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="SheetMargin" type="MarginContainer" parent="Sheet"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 38
+theme_override_constants/margin_top = 30
+theme_override_constants/margin_right = 38
+theme_override_constants/margin_bottom = 26
+
+[node name="SheetVBox" type="VBoxContainer" parent="Sheet/SheetMargin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 7
+
+[node name="DocTitle" type="Label" parent="Sheet/SheetMargin/SheetVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.16, 0.12, 0.07, 1)
+theme_override_font_sizes/font_size = 27
+text = "Спор о наследстве"
+
+[node name="TitleSep" type="HSeparator" parent="Sheet/SheetMargin/SheetVBox"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+theme_override_styles/separator = SubResource("title_line")
+
+[node name="DocText" type="Label" parent="Sheet/SheetMargin/SheetVBox"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_colors/font_color = Color(0.14, 0.11, 0.07, 1)
+theme_override_font_sizes/font_size = 20
+theme_override_constants/line_spacing = 10
+text = "К делу подшиты два завещания. Первое, ровное: лавка и двор кожевника Гальдена отходят дочери, Мариам. Второе — теми же чернилами, но другой рукой, на обороте: «всё — монастырю Святого Огня, за долги перед светом». Аббат Кассиан уверяет, что покойный сам просил вписать это при свече. Мариам говорит, что в их доме свечей не жгли никогда — не на что."
+autowrap_mode = 3
+
+[node name="InventoryGrid" type="GridContainer" parent="Sheet/SheetMargin/SheetVBox"]
+visible = false
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 4
+
+[node name="Cell0" type="Label" parent="Sheet/SheetMargin/SheetVBox/InventoryGrid"]
+custom_minimum_size = Vector2(165, 58)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.16, 0.12, 0.07, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("inv_cell")
+text = "—"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Cell1" type="Label" parent="Sheet/SheetMargin/SheetVBox/InventoryGrid"]
+custom_minimum_size = Vector2(165, 58)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.16, 0.12, 0.07, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("inv_cell")
+text = "—"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Cell2" type="Label" parent="Sheet/SheetMargin/SheetVBox/InventoryGrid"]
+custom_minimum_size = Vector2(165, 58)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.16, 0.12, 0.07, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("inv_cell")
+text = "—"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Cell3" type="Label" parent="Sheet/SheetMargin/SheetVBox/InventoryGrid"]
+custom_minimum_size = Vector2(165, 58)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.16, 0.12, 0.07, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("inv_cell")
+text = "—"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Cell4" type="Label" parent="Sheet/SheetMargin/SheetVBox/InventoryGrid"]
+custom_minimum_size = Vector2(165, 58)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.16, 0.12, 0.07, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("inv_cell")
+text = "—"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Cell5" type="Label" parent="Sheet/SheetMargin/SheetVBox/InventoryGrid"]
+custom_minimum_size = Vector2(165, 58)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.16, 0.12, 0.07, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("inv_cell")
+text = "—"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Cell6" type="Label" parent="Sheet/SheetMargin/SheetVBox/InventoryGrid"]
+custom_minimum_size = Vector2(165, 58)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.16, 0.12, 0.07, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("inv_cell")
+text = "—"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="Cell7" type="Label" parent="Sheet/SheetMargin/SheetVBox/InventoryGrid"]
+custom_minimum_size = Vector2(165, 58)
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.16, 0.12, 0.07, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("inv_cell")
+text = "—"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="FooterSep" type="HSeparator" parent="Sheet/SheetMargin/SheetVBox"]
+custom_minimum_size = Vector2(0, 2)
+layout_mode = 2
+theme_override_styles/separator = SubResource("title_line")
+
+[node name="Consequence" type="Label" parent="Sheet/SheetMargin/SheetVBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.4, 0.35, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("note_indent")
+text = ""
+autowrap_mode = 3
+
+[node name="ZonesRow" type="HBoxContainer" parent="Sheet/SheetMargin/SheetVBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 22
+alignment = 1
+
+[node name="SaveButton" type="Button" parent="Sheet/SheetMargin/SheetVBox/ZonesRow"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("zone_normal")
+theme_override_styles/hover = SubResource("zone_hover")
+theme_override_styles/pressed = SubResource("zone_pressed")
+theme_override_styles/focus = SubResource("empty_style")
+
+[node name="SaveZoneRow" type="HBoxContainer" parent="Sheet/SheetMargin/SheetVBox/ZonesRow/SaveButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="SaveIcon" type="TextureRect" parent="Sheet/SheetMargin/SheetVBox/ZonesRow/SaveButton/SaveZoneRow"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("4_icon_save")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="SaveZoneLabel" type="Label" parent="Sheet/SheetMargin/SheetVBox/ZonesRow/SaveButton/SaveZoneRow"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.17, 0.13, 0.08, 1)
+theme_override_font_sizes/font_size = 19
+text = "Сохранить"
+
+[node name="FakeButton" type="Button" parent="Sheet/SheetMargin/SheetVBox/ZonesRow"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("zone_normal")
+theme_override_styles/hover = SubResource("zone_hover")
+theme_override_styles/pressed = SubResource("zone_pressed")
+theme_override_styles/focus = SubResource("empty_style")
+
+[node name="FakeZoneRow" type="HBoxContainer" parent="Sheet/SheetMargin/SheetVBox/ZonesRow/FakeButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="FakeIcon" type="TextureRect" parent="Sheet/SheetMargin/SheetVBox/ZonesRow/FakeButton/FakeZoneRow"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("5_icon_fake")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="FakeZoneLabel" type="Label" parent="Sheet/SheetMargin/SheetVBox/ZonesRow/FakeButton/FakeZoneRow"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.17, 0.13, 0.08, 1)
+theme_override_font_sizes/font_size = 19
+text = "Подделать"
+
+[node name="BurnButton" type="Button" parent="Sheet/SheetMargin/SheetVBox/ZonesRow"]
+custom_minimum_size = Vector2(0, 62)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_styles/normal = SubResource("zone_normal")
+theme_override_styles/hover = SubResource("zone_hover")
+theme_override_styles/pressed = SubResource("zone_pressed")
+theme_override_styles/focus = SubResource("empty_style")
+
+[node name="BurnZoneRow" type="HBoxContainer" parent="Sheet/SheetMargin/SheetVBox/ZonesRow/BurnButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_constants/separation = 10
+alignment = 1
+
+[node name="BurnIcon" type="TextureRect" parent="Sheet/SheetMargin/SheetVBox/ZonesRow/BurnButton/BurnZoneRow"]
+custom_minimum_size = Vector2(40, 40)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+texture = ExtResource("6_icon_burn")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="BurnZoneLabel" type="Label" parent="Sheet/SheetMargin/SheetVBox/ZonesRow/BurnButton/BurnZoneRow"]
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.17, 0.13, 0.08, 1)
+theme_override_font_sizes/font_size = 19
+text = "Уничтожить"
+
+[node name="MarkSaved" type="TextureRect" parent="Sheet"]
+visible = false
+modulate = Color(1, 1, 1, 0.9)
+layout_mode = 0
+offset_left = 582.0
+offset_top = 431.0
+offset_right = 712.0
+offset_bottom = 472.0
+rotation = -0.02
+mouse_filter = 2
+texture = ExtResource("7_mark_save")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MarkFake" type="TextureRect" parent="Sheet"]
+visible = false
+modulate = Color(1, 1, 1, 0.92)
+layout_mode = 0
+offset_left = 612.0
+offset_top = 372.0
+offset_right = 712.0
+offset_bottom = 472.0
+rotation = 0.1
+mouse_filter = 2
+texture = ExtResource("8_mark_fake")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="MarkBurn" type="TextureRect" parent="Sheet"]
+visible = false
+modulate = Color(1, 1, 1, 0.9)
+layout_mode = 0
+offset_left = 612.0
+offset_top = 372.0
+offset_right = 712.0
+offset_bottom = 472.0
+rotation = -0.06
+mouse_filter = 2
+texture = ExtResource("9_mark_burn")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="UnderRow" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 580.0
+offset_top = 1020.0
+offset_right = 1340.0
+offset_bottom = 1072.0
+mouse_filter = 2
+theme_override_constants/separation = 24
+alignment = 1
+
+[node name="ContinueButton" type="Button" parent="UnderRow"]
+visible = false
+custom_minimum_size = Vector2(280, 52)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.18, 0.13, 0.08, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.13, 0.08, 1)
+theme_override_colors/font_pressed_color = Color(0.18, 0.13, 0.08, 1)
+theme_override_colors/font_focus_color = Color(0.18, 0.13, 0.08, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("chip_normal")
+theme_override_styles/hover = SubResource("chip_hover")
+theme_override_styles/pressed = SubResource("chip_pressed")
+theme_override_styles/focus = SubResource("empty_style")
+text = "Следующая бумага"
+
+[node name="RestartButton" type="Button" parent="UnderRow"]
+visible = false
+custom_minimum_size = Vector2(280, 52)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.18, 0.13, 0.08, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.13, 0.08, 1)
+theme_override_colors/font_pressed_color = Color(0.18, 0.13, 0.08, 1)
+theme_override_colors/font_focus_color = Color(0.18, 0.13, 0.08, 1)
+theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("chip_normal")
+theme_override_styles/hover = SubResource("chip_hover")
+theme_override_styles/pressed = SubResource("chip_pressed")
+theme_override_styles/focus = SubResource("empty_style")
+text = "Пройти заново"
+
+[node name="EndingsSeen" type="Label" parent="."]
+visible = false
+modulate = Color(1, 1, 1, 0.95)
+layout_mode = 0
+offset_left = 580.0
+offset_top = 980.0
+offset_right = 1340.0
+offset_bottom = 1000.0
+mouse_filter = 0
+mouse_default_cursor_shape = 2
+theme_override_colors/font_color = Color(0.87, 0.77, 0.55, 0.95)
+theme_override_font_sizes/font_size = 14
+text = ""
+horizontal_alignment = 1
+
+[node name="EndingsNames" type="Label" parent="."]
+visible = false
+modulate = Color(1, 1, 1, 0.9)
+layout_mode = 0
+offset_left = 380.0
+offset_top = 1000.0
+offset_right = 1540.0
+offset_bottom = 1018.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.78, 0.7, 0.52, 0.9)
+theme_override_font_sizes/font_size = 12
+text = ""
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="LangButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -124.0
+offset_top = 24.0
+offset_right = -28.0
+offset_bottom = 68.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.87, 0.77, 0.55, 0.95)
+theme_override_colors/font_hover_color = Color(0.95, 0.87, 0.65, 1)
+theme_override_colors/font_pressed_color = Color(0.8, 0.7, 0.5, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("lang_normal")
+theme_override_styles/hover = SubResource("lang_hover")
+theme_override_styles/pressed = SubResource("lang_normal")
+theme_override_styles/focus = SubResource("empty_style")
+text = "EN"
+
+[node name="MuteButton" type="Button" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -244.0
+offset_top = 24.0
+offset_right = -136.0
+offset_bottom = 68.0
+grow_horizontal = 0
+theme_override_colors/font_color = Color(0.87, 0.77, 0.55, 0.95)
+theme_override_colors/font_hover_color = Color(0.95, 0.87, 0.65, 1)
+theme_override_colors/font_pressed_color = Color(0.8, 0.7, 0.5, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("lang_normal")
+theme_override_styles/hover = SubResource("lang_hover")
+theme_override_styles/pressed = SubResource("lang_normal")
+theme_override_styles/focus = SubResource("empty_style")
+text = ""
+
+[node name="StartOverlay" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="StartDim" type="ColorRect" parent="StartOverlay"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.05, 0.04, 0.88)
+
+[node name="StartTitle" type="Label" parent="StartOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -700.0
+offset_top = -250.0
+offset_right = 700.0
+offset_bottom = -110.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.88, 0.78, 0.56, 1)
+theme_override_colors/font_shadow_color = Color(0, 0, 0, 0.55)
+theme_override_constants/shadow_offset_x = 3
+theme_override_constants/shadow_offset_y = 4
+theme_override_font_sizes/font_size = 76
+text = ""
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StartButton" type="Button" parent="StartOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -260.0
+offset_top = -40.0
+offset_right = 260.0
+offset_bottom = 40.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.18, 0.13, 0.08, 1)
+theme_override_colors/font_hover_color = Color(0.18, 0.13, 0.08, 1)
+theme_override_colors/font_pressed_color = Color(0.18, 0.13, 0.08, 1)
+theme_override_colors/font_focus_color = Color(0.18, 0.13, 0.08, 1)
+theme_override_font_sizes/font_size = 26
+theme_override_styles/normal = SubResource("chip_normal")
+theme_override_styles/hover = SubResource("chip_hover")
+theme_override_styles/pressed = SubResource("chip_pressed")
+theme_override_styles/focus = SubResource("empty_style")
+text = ""
+
+[node name="StartHint" type="Label" parent="StartOverlay"]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -560.0
+offset_top = 108.0
+offset_right = 560.0
+offset_bottom = 142.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.64, 0.58, 0.47, 0.9)
+theme_override_font_sizes/font_size = 18
+text = ""
+horizontal_alignment = 1
