@@ -30,5 +30,10 @@
   "Нажмите, чтобы начать": "Click to begin",
   "Звук включится после начала": "Sound will start after you begin",
   "Звук: вкл": "Sound: on",
-  "Звук: выкл": "Sound: off"
+  "Звук: выкл": "Sound: off",
+  "Продолжить": "Continue",
+  "Начать заново": "Start over",
+  "Сохранена неделя %d из %d": "Week %d of %d is saved",
+  "История завершена — можно начать новую": "The story is finished — you can start a new one",
+  "Сохранение повреждено — начните новую историю": "The save is damaged — start a new story"
 }

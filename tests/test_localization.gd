@@ -59,7 +59,7 @@ func _scan_screen(keeper: Control) -> Array[String]:
 		keeper.church_name_label, keeper.archive_name_label,
 		keeper.endings_seen_label,
 		keeper.endings_names_label,
-		keeper.mute_button, keeper.start_button,
+		keeper.mute_button, keeper.start_button, keeper.start_over_button,
 		keeper.start_title, keeper.start_hint
 	]
 	var problems: Array[String] = []
@@ -76,6 +76,7 @@ func _spawn_keeper() -> Control:
 	var scene: PackedScene = load(MAIN_SCENE_PATH)
 	var keeper: Control = scene.instantiate()
 	keeper.settings_path = "user://test_tmp/settings_localization_test.cfg"
+	keeper.save_path = "user://test_tmp/savegame_localization_test.cfg"
 	add_child(keeper)
 	return keeper
 

@@ -17,8 +17,11 @@ const TEST_SETTINGS: String = "user://test_tmp/settings_test.cfg"
 func _clear_test_file() -> void:
 	DirAccess.make_dir_recursive_absolute(TEST_DIR)
 	var dir: DirAccess = DirAccess.open(TEST_DIR)
-	if dir != null and dir.file_exists("settings_test.cfg"):
-		dir.remove("settings_test.cfg")
+	if dir == null:
+		return
+	for file_name in ["settings_test.cfg", "savegame_test.cfg"]:
+		if dir.file_exists(file_name):
+			dir.remove(file_name)
 
 
 func _spawn_keeper(p_clear: bool = true) -> Control:
@@ -27,6 +30,7 @@ func _spawn_keeper(p_clear: bool = true) -> Control:
 	var scene: PackedScene = load(MAIN_SCENE_PATH)
 	var keeper: Control = scene.instantiate()
 	keeper.settings_path = TEST_SETTINGS
+	keeper.save_path = "user://test_tmp/savegame_test.cfg"
 	add_child(keeper)
 	keeper.current_language = "ru"
 	keeper._apply_locale()

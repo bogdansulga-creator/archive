@@ -19,6 +19,7 @@ func _clear_test_file() -> void:
 func _spawn_keeper() -> Control:
 	var scene: PackedScene = load(MAIN_SCENE_PATH)
 	var keeper: Control = scene.instantiate()
+	keeper.save_path = "user://test_tmp/savegame_endings_test.cfg"
 	add_child(keeper)
 	return keeper
 

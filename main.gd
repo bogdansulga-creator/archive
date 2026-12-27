@@ -737,6 +737,7 @@ var muted: bool = false
 @onready var start_title: Label = $StartOverlay/StartTitle
 @onready var start_button: Button = $StartOverlay/StartButton
 @onready var start_hint: Label = $StartOverlay/StartHint
+@onready var start_over_button: Button = $StartOverlay/StartOverButton
 @onready var top_left: VBoxContainer = $TopLeft
 @onready var sheet: Panel = $Sheet
 @onready var under_row: HBoxContainer = $UnderRow
@@ -780,11 +781,26 @@ const LANGUAGE_KEY: String = "language"
 const AUDIO_SECTION: String = "audio"
 const MUTE_KEY: String = "muted"
 const MUTE_WEB_KEY: String = "archive_keeper_muted"
+## The saved run lives beside — never inside — the settings file, so "start
+## over" can never touch language or sound. The version marker lets future
+## changes tell old saves apart instead of misreading them.
+const SAVE_PATH: String = "user://savegame.cfg"
+const SAVE_VERSION: int = 1
+const SAVE_WEB_KEY: String = "archive_keeper_save"
 const WINDOW_TITLE_RU: String = "Смотритель архива"
 const WINDOW_TITLE_EN: String = "Archive Keeper"
 ## Where the language and sound settings are stored. Tests point this at a
 ## scratch file so a test run never touches the player's real settings.
 var settings_path: String = SETTINGS_PATH
+## Where the run-in-progress snapshot is stored (tests point this at a
+## scratch file too). The web build mirrors it into localStorage.
+var save_path: String = SAVE_PATH
+## What the title screen offers: "new" (no save), "resume" (a live save),
+## "finished" (the save sits on the epilogue) or "invalid" (broken or
+## incompatible save — the game still starts, without crashing).
+var _start_mode: String = "new"
+## The usable snapshot read at startup (empty when there is none).
+var _loaded_save: Dictionary = {}
 
 
 ## The visible text in the current language. Russian strings double as the
@@ -826,8 +842,7 @@ func _apply_locale() -> void:
 	lang_button.text = "EN" if current_language == "ru" else "RU"
 	lang_button.tooltip_text = "Switch to English" if current_language == "ru" else "Переключить на русский"
 	start_title.text = _loc(WINDOW_TITLE_RU)
-	start_button.text = _loc("Нажмите, чтобы начать")
-	start_hint.text = _loc("Звук включится после начала")
+	_configure_start_screen()
 	_refresh_mute_button()
 	if not Engine.is_editor_hint():
 		var window: Window = get_window()
@@ -920,6 +935,227 @@ func _web_local_set(p_key: String, p_value: String) -> void:
 	storage.call("setItem", p_key, p_value)
 
 
+# --- Progress saving --------------------------------------------------------
+
+## Snapshots the run at a clean screen boundary — a freshly shown document,
+## chronicle or epilogue page — never mid-verdict, so the state the player
+## is dropped back into is always one they can act on.
+func _save_progress(p_stage: String) -> void:
+	if Engine.is_editor_hint() or not audio_unlocked:
+		return
+	var pages: Array = []
+	for line in epilogue_pages:
+		pages.append(line)
+	var state: Dictionary = {
+		"version": SAVE_VERSION,
+		"saved_at": Time.get_unix_time_from_system(),
+		"stage": p_stage,
+		"week": week_index,
+		"doc": document_index,
+		"crown": crown_trust,
+		"church": church_trust,
+		"archive": archive_integrity,
+		"selda_saved": selda_saved,
+		"forged_once": forged_once,
+		"forgery_revealed": forgery_revealed,
+		"archive_destroyed": archive_destroyed,
+		"story_flags": story_flags.duplicate(true),
+		"pending_event": pending_threshold_event.duplicate(true),
+		"threshold_used": threshold_event_week_used,
+		"epilogue_pages": pages,
+		"epilogue_page": epilogue_page,
+		"epilogue_index": epilogue_index,
+		"ending_id": current_ending_id
+	}
+	_write_save_state(state)
+
+
+## Writes a snapshot into user:// (IndexedDB on the web) and mirrors it into
+## localStorage, so a browser that fails to persist the filesystem after an
+## abrupt reload still keeps the run.
+func _write_save_state(p_state: Dictionary) -> void:
+	var config: ConfigFile = ConfigFile.new()
+	config.set_value("meta", "version", int(p_state.get("version", SAVE_VERSION)))
+	config.set_value("meta", "saved_at", float(p_state.get("saved_at", 0.0)))
+	config.set_value("run", "stage", String(p_state.get("stage", "document")))
+	config.set_value("run", "week", int(p_state.get("week", 0)))
+	config.set_value("run", "doc", int(p_state.get("doc", 0)))
+	config.set_value("run", "crown", int(p_state.get("crown", start_trust)))
+	config.set_value("run", "church", int(p_state.get("church", start_trust)))
+	config.set_value("run", "archive", int(p_state.get("archive", start_trust)))
+	config.set_value("run", "selda_saved", bool(p_state.get("selda_saved", true)))
+	config.set_value("run", "forged_once", bool(p_state.get("forged_once", false)))
+	config.set_value("run", "forgery_revealed", bool(p_state.get("forgery_revealed", false)))
+	config.set_value("run", "archive_destroyed", bool(p_state.get("archive_destroyed", false)))
+	config.set_value("run", "story_flags", p_state.get("story_flags", {}))
+	config.set_value("run", "pending_event", p_state.get("pending_event", {}))
+	config.set_value("run", "threshold_used", bool(p_state.get("threshold_used", false)))
+	config.set_value("epilogue", "pages", p_state.get("epilogue_pages", []))
+	config.set_value("epilogue", "page", int(p_state.get("epilogue_page", 0)))
+	config.set_value("epilogue", "index", String(p_state.get("epilogue_index", "")))
+	config.set_value("epilogue", "ending_id", String(p_state.get("ending_id", "")))
+	config.save(save_path)
+	if OS.has_feature("web"):
+		_web_local_set(SAVE_WEB_KEY, JSON.stringify(p_state))
+		JavaScriptBridge.force_fs_sync()
+
+
+## Reads the snapshot at startup, preferring the newer of the two web
+## stores, and decides what the title screen offers. A broken or
+## incompatible save never breaks the launch: it becomes "invalid".
+func _load_save_state() -> void:
+	_start_mode = "new"
+	_loaded_save = {}
+	var best: Dictionary = {}
+	if FileAccess.file_exists(save_path):
+		var config: ConfigFile = ConfigFile.new()
+		if config.load(save_path) == OK:
+			var from_file: Dictionary = _state_from_config(config)
+			if _snapshot_is_valid(from_file):
+				best = from_file
+			else:
+				_start_mode = "invalid"
+		else:
+			_start_mode = "invalid"
+	var web_raw: String = _web_local_get(SAVE_WEB_KEY)
+	if not web_raw.is_empty():
+		var parsed: Variant = JSON.parse_string(web_raw)
+		if parsed is Dictionary:
+			var from_web: Dictionary = _normalize_state(parsed)
+			var newer: bool = float(from_web.get("saved_at", 0.0)) > float(best.get("saved_at", 0.0))
+			if _snapshot_is_valid(from_web) and (_start_mode == "invalid" or best.is_empty() or newer):
+				best = from_web
+	if best.is_empty():
+		return
+	_loaded_save = best
+	_start_mode = "finished" if String(best.get("stage", "")) == "epilogue" else "resume"
+	if OS.has_feature("web"):
+		# Keep both stores in sync with whichever snapshot won.
+		_write_save_state(best)
+
+
+## Reads a snapshot out of a loaded save config.
+func _state_from_config(p_config: ConfigFile) -> Dictionary:
+	if not p_config.has_section("meta") or not p_config.has_section("run"):
+		return {}
+	return {
+		"version": int(p_config.get_value("meta", "version", 0)),
+		"saved_at": float(p_config.get_value("meta", "saved_at", 0.0)),
+		"stage": String(p_config.get_value("run", "stage", "")),
+		"week": int(p_config.get_value("run", "week", -1)),
+		"doc": int(p_config.get_value("run", "doc", -1)),
+		"crown": int(p_config.get_value("run", "crown", -1)),
+		"church": int(p_config.get_value("run", "church", -1)),
+		"archive": int(p_config.get_value("run", "archive", -1)),
+		"selda_saved": bool(p_config.get_value("run", "selda_saved", true)),
+		"forged_once": bool(p_config.get_value("run", "forged_once", false)),
+		"forgery_revealed": bool(p_config.get_value("run", "forgery_revealed", false)),
+		"archive_destroyed": bool(p_config.get_value("run", "archive_destroyed", false)),
+		"story_flags": p_config.get_value("run", "story_flags", {}),
+		"pending_event": p_config.get_value("run", "pending_event", {}),
+		"threshold_used": bool(p_config.get_value("run", "threshold_used", false)),
+		"epilogue_pages": p_config.get_value("epilogue", "pages", []),
+		"epilogue_page": int(p_config.get_value("epilogue", "page", 0)),
+		"epilogue_index": String(p_config.get_value("epilogue", "index", "")),
+		"ending_id": String(p_config.get_value("epilogue", "ending_id", ""))
+	}
+
+
+## A snapshot must carry the v1 markers and sane values; anything else is
+## treated as broken rather than trusted.
+func _snapshot_is_valid(p_state: Dictionary) -> bool:
+	if p_state.is_empty():
+		return false
+	if int(p_state.get("version", 0)) != SAVE_VERSION:
+		return false
+	var stage: String = String(p_state.get("stage", ""))
+	if stage != "document" and stage != "chronicle" and stage != "epilogue":
+		return false
+	var week: int = int(p_state.get("week", -1))
+	if week < 0 or week >= weeks.size():
+		return false
+	if int(p_state.get("doc", -1)) < 0:
+		return false
+	for meter_key in ["crown", "church", "archive"]:
+		if int(p_state.get(meter_key, -1)) < 0:
+			return false
+	if not (p_state.get("story_flags", {}) is Dictionary):
+		return false
+	if not (p_state.get("pending_event", {}) is Dictionary):
+		return false
+	return true
+
+
+## JSON (the localStorage mirror) turns integers into floats and back; bring
+## a snapshot into the exact shapes the game expects.
+func _normalize_state(p_state: Dictionary) -> Dictionary:
+	var state: Dictionary = p_state.duplicate(true)
+	for key in ["version", "week", "doc", "crown", "church", "archive", "epilogue_page"]:
+		if state.has(key) and typeof(state[key]) == TYPE_FLOAT:
+			state[key] = int(state[key])
+	if state.has("saved_at") and typeof(state["saved_at"]) != TYPE_FLOAT and typeof(state["saved_at"]) != TYPE_INT:
+		state["saved_at"] = float(state["saved_at"])
+	if state.get("story_flags", null) is Dictionary:
+		var flags: Dictionary = state["story_flags"]
+		for flag_name in flags:
+			if typeof(flags[flag_name]) == TYPE_FLOAT:
+				flags[flag_name] = int(flags[flag_name])
+	return state
+
+
+## Rebuilds the run from the snapshot: meters, flags, threshold counters and
+## the exact screen (document, chronicle or the same epilogue page).
+func _restore_progress() -> void:
+	var state: Dictionary = _normalize_state(_loaded_save)
+	week_index = clampi(int(state.get("week", 0)), 0, weeks.size() - 1)
+	var week: Dictionary = weeks[week_index]
+	var docs: Array = week["documents"]
+	document_index = clampi(int(state.get("doc", 0)), 0, docs.size())
+	crown_trust = clampi(int(state.get("crown", start_trust)), 0, MAX_TRUST)
+	church_trust = clampi(int(state.get("church", start_trust)), 0, MAX_TRUST)
+	archive_integrity = clampi(int(state.get("archive", start_trust)), 0, MAX_TRUST)
+	selda_saved = bool(state.get("selda_saved", true))
+	forged_once = bool(state.get("forged_once", false))
+	forgery_revealed = bool(state.get("forgery_revealed", false))
+	archive_destroyed = bool(state.get("archive_destroyed", false))
+	var flags: Variant = state.get("story_flags", {})
+	if flags is Dictionary:
+		story_flags = (flags as Dictionary).duplicate(true)
+	else:
+		story_flags = {"selda": "unknown", "igumen": "unknown", "captain": "unknown", "teo": "ok", "forgeries": 0, "first_sheet": "none"}
+	var pending: Variant = state.get("pending_event", {})
+	pending_threshold_event = (pending as Dictionary).duplicate(true) if pending is Dictionary else {}
+	threshold_event_week_used = bool(state.get("threshold_used", false))
+	event_active = false
+	advance_pending = false
+	consequence_label.text = ""
+	_hide_verdict_marks()
+	epilogue_pages = PackedStringArray()
+	var pages: Variant = state.get("epilogue_pages", [])
+	if pages is Array:
+		for line in (pages as Array):
+			epilogue_pages.append(String(line))
+	epilogue_page = int(state.get("epilogue_page", 0))
+	epilogue_index = String(state.get("epilogue_index", ""))
+	current_ending_id = String(state.get("ending_id", ""))
+	_update_meters()
+	var stage: String = String(state.get("stage", "document"))
+	if stage == "epilogue":
+		theo_label.visible = false
+		consequence_label.visible = false
+		_show_week_header()
+		if epilogue_pages.is_empty():
+			_show_epilogue()
+			return
+		epilogue_page = clampi(epilogue_page, 0, epilogue_pages.size() - 1)
+		_show_epilogue_page(false)
+		return
+	if stage == "chronicle" or document_index >= docs.size():
+		_show_chronicle(false)
+		return
+	_show_document(false)
+
+
 ## Re-draws the current screen in the new language: game state and progress
 ## stay untouched (the same paper, page and meters remain on screen).
 func _refresh_view() -> void:
@@ -995,9 +1231,11 @@ func _ready() -> void:
 	lang_button.pressed.connect(_on_lang_pressed)
 	mute_button.pressed.connect(_on_mute_pressed)
 	start_button.pressed.connect(_on_start_pressed)
+	start_over_button.pressed.connect(_on_start_over_pressed)
 	endings_seen_label.gui_input.connect(_on_endings_seen_gui_input)
 	_load_language()
 	_load_mute()
+	_load_save_state()
 	_apply_locale()
 	_fit_window_to_screen()
 	_show_start_screen()
@@ -1012,9 +1250,20 @@ func _show_start_screen() -> void:
 	start_button.grab_focus()
 
 
-## First click (or key): the overlay closes, the audio system is built and
-## the campaign begins. It must run only once, so the unlock flag guards it.
+## First click (or key) on the title screen: closes the overlay, builds the
+## audio system and begins the campaign — resuming the saved run when there
+## is one. It must run only once, so the unlock flag guards it.
 func _on_start_pressed() -> void:
+	_begin_session(_start_mode == "resume")
+
+
+## The secondary "start over" button: always starts a fresh run, whatever
+## the save holds. This is the only way in after a finished story.
+func _on_start_over_pressed() -> void:
+	_begin_session(false)
+
+
+func _begin_session(p_resume: bool) -> void:
 	if Engine.is_editor_hint() or audio_unlocked:
 		return
 	audio_unlocked = true
@@ -1022,7 +1271,29 @@ func _on_start_pressed() -> void:
 	_set_play_field_visible(true)
 	_setup_audio()
 	_apply_mute()
-	_start_run()
+	if p_resume and not _loaded_save.is_empty():
+		_restore_progress()
+	else:
+		_start_run()
+
+
+## The title texts and buttons for the current save situation.
+func _configure_start_screen() -> void:
+	start_over_button.text = _loc("Начать заново")
+	start_over_button.visible = false
+	start_hint.text = _loc("Звук включится после начала")
+	start_button.text = _loc("Нажмите, чтобы начать")
+	if _start_mode == "resume":
+		start_button.text = _loc("Продолжить")
+		start_over_button.visible = true
+		var saved_week: int = clampi(int(_loaded_save.get("week", 0)), 0, weeks.size() - 1)
+		start_hint.text = _loc("Сохранена неделя %d из %d") % [saved_week + 1, weeks.size()]
+	elif _start_mode == "finished":
+		start_button.text = _loc("Начать заново")
+		start_hint.text = _loc("История завершена — можно начать новую")
+	elif _start_mode == "invalid":
+		start_button.text = _loc("Начать заново")
+		start_hint.text = _loc("Сохранение повреждено — начните новую историю")
 
 
 ## The title screen hides the whole play field (sheet, meters, buttons) so
@@ -1237,14 +1508,21 @@ func _input(event: InputEvent) -> void:
 
 ## The title screen takes any click or key press, not only the button: on
 ## the web that first gesture is exactly what lets the browser play sound.
+## A press that lands on the secondary "start over" button is left to it.
 func _start_on_any_input(event: InputEvent) -> void:
+	var primary_resume: bool = _start_mode == "resume"
 	var mouse: InputEventMouseButton = event as InputEventMouseButton
 	if mouse != null and mouse.pressed:
-		_on_start_pressed()
+		if start_over_button.visible and start_over_button.get_global_rect().has_point(mouse.position):
+			return
+		_begin_session(primary_resume)
 		return
 	var key: InputEventKey = event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.keycode != KEY_F11:
-		_on_start_pressed()
+		var focus_owner: Control = get_viewport().gui_get_focus_owner()
+		if focus_owner == start_over_button and (key.keycode == KEY_ENTER or key.keycode == KEY_KP_ENTER or key.keycode == KEY_SPACE):
+			return
+		_begin_session(primary_resume)
 
 
 ## Flips between the full-screen borderless cover and a windowed frame.
@@ -1307,9 +1585,11 @@ func _start_run() -> void:
 	epilogue_pages = PackedStringArray()
 	epilogue_page = 0
 	epilogue_index = ""
+	current_ending_id = ""
 	consequence_label.text = ""
 	_update_meters()
 	_show_document()
+	_save_progress("document")
 
 
 func _on_restart_pressed() -> void:
@@ -1418,6 +1698,7 @@ func _show_chronicle(p_play_sfx: bool = true) -> void:
 	_show_chronicle_buttons()
 	if p_play_sfx:
 		_play_page_sfx()
+	_save_progress("chronicle")
 
 
 ## Body text of a document. The one with "selda_note" echoes Selda's fate.
@@ -1658,6 +1939,7 @@ func _advance_after_document() -> void:
 	var docs: Array = week["documents"]
 	if document_index < docs.size():
 		_show_document()
+		_save_progress("document")
 		return
 	var chronicle: Array = week.get("chronicle", [])
 	if chronicle.is_empty():
@@ -1678,6 +1960,7 @@ func _advance_to_next_week() -> void:
 	pending_threshold_event = {}
 	consequence_label.text = ""
 	_show_document()
+	_save_progress("document")
 
 
 ## Index of the next authored week after p_from, or -1 if there is none.
@@ -1803,6 +2086,7 @@ func _show_epilogue_page(p_play_sfx: bool = true) -> void:
 			endings_names_label.text = " · ".join(_open_ending_names(endings_seen_ids()))
 			endings_seen_label.visible = true
 			endings_names_label.visible = true
+	_save_progress("epilogue")
 
 
 ## Ids of the endings the player has already reached (persisted between runs).
